@@ -1,5 +1,5 @@
 # Image URL to use all building/pushing image targets
-IMG ?= ghcr.io/hadesshade/scep-issuer:v0.1.0
+IMG ?= ghcr.io/hadesshade/scep-issuer:v0.1.1
 
 # Get the currently used golang install path (in GOPATH/bin, unless GOBIN is set)
 ifeq (,$(shell go env GOBIN))
@@ -15,7 +15,7 @@ endif
 CONTAINER_TOOL ?= podman
 
 # Package version
-VERSION ?= v0.1.0
+VERSION ?= v0.1.1
 
 # Setting SHELL to bash allows bash commands to be executed by recipes.
 # Options are set to exit when a recipe line exits non-zero or a piped command fails.
@@ -116,12 +116,13 @@ docker-push: ## Push docker image with the manager.
 
 PODMAN_PLATFORMS ?= linux/amd64,linux/arm64
 .PHONY: podman-build
-podman-build: ## Build podman image with the manager.
-	$(CONTAINER_TOOL) build --platform=${PODMAN_PLATFORMS} --build-arg VERSION=$(VERSION) -t ${IMG} .
+podman-build: ## Build multi-arch manifest list with podman.
+	-$(CONTAINER_TOOL) manifest rm ${IMG} 2>/dev/null
+	$(CONTAINER_TOOL) build --platform=${PODMAN_PLATFORMS} --build-arg VERSION=$(VERSION) --manifest ${IMG} .
 
 .PHONY: podman-push
-podman-push: ## Push podman image with the manager.
-	$(CONTAINER_TOOL) push ${IMG}
+podman-push: ## Push the manifest list and all per-arch images.
+	$(CONTAINER_TOOL) manifest push --all ${IMG} docker://${IMG}
 
 # PLATFORMS defines the target platforms for the manager image be built to provide support to multiple
 # architectures. (i.e. make docker-buildx IMG=myregistry/mypoperator:0.0.1). To use this option you need to:
