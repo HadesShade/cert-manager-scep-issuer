@@ -2,8 +2,8 @@ apiVersion: v2
 name: scep-issuer
 description: A cert-manager external issuer controller supporting SCEP (Delegated and Direct modes)
 type: application
-version: v0.1.0
-appVersion: "v0.1.0"
+version: v0.1.1
+appVersion: "v0.1.1"
 keywords:
   - cert-manager
   - scep

@@ -23,4 +23,4 @@ resources:
   kind: ClusterIssuer
   path: github.com/HadesShade/cert-manager-scep-issuer/api/v1alpha1
   version: v1alpha1
-version: "v0.1.0"
+version: "v0.1.1"
