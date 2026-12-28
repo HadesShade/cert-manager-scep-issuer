@@ -51,12 +51,12 @@ func (s *SCEPSigner) Sign(ctx context.Context, csr []byte) ([]byte, error) {
 	}
 
 	if s.IssuerSpec.EnrollmentMode == api.Direct {
-		return s.signDirect(ctx, scepClient, caCerts, caCert, csr)
+		return s.signDirect(ctx, scepClient, caCerts, csr)
 	}
 	return s.signDelegated(ctx, scepClient, caCerts, caCert, csr)
 }
 
-func (s *SCEPSigner) signDirect(ctx context.Context, scepClient scepclient.Client, caCerts []*x509.Certificate, caCert *x509.Certificate, csr []byte) ([]byte, error) {
+func (s *SCEPSigner) signDirect(ctx context.Context, scepClient scepclient.Client, caCerts []*x509.Certificate, csr []byte) ([]byte, error) {
 	parsedCSR, err := x509.ParseCertificateRequest(csr)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse CSR: %w", err)
@@ -86,7 +86,7 @@ func (s *SCEPSigner) signDirect(ctx context.Context, scepClient scepclient.Clien
 	// PKCS#10 CSR attribute, which requires the CSR's private key to embed -
 	// a key cert-manager never gives this issuer. Check() rejects
 	// Direct + challengeSecretRef before Sign is ever reached.
-	rawPKIMessage, err := buildDirectPKIMessage(csr, caCert, ephemeralCert, ephemeralKey)
+	rawPKIMessage, err := buildDirectPKIMessage(csr, controllers.RecipientCert(caCerts), ephemeralCert, ephemeralKey)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +146,7 @@ func (s *SCEPSigner) signDelegated(ctx context.Context, scepClient scepclient.Cl
 	txSum := md5.Sum(pubKeyBytes)
 	txID := scep.TransactionID(hex.EncodeToString(txSum[:]))
 
-	pollMsg, err := controllers.BuildCertPollMessage(caCert, signerCert, signerKey, txID)
+	pollMsg, err := controllers.BuildCertPollMessage(caCert, controllers.RecipientCert(caCerts), signerCert, signerKey, txID)
 	if err == nil {
 		pollRespBytes, err := scepClient.PKIOperation(ctx, pollMsg)
 		if err == nil {
@@ -165,7 +165,7 @@ func (s *SCEPSigner) signDelegated(ctx context.Context, scepClient scepclient.Cl
 		}
 	}
 
-	rawPKIMessage, _, err := controllers.BuildSignedPKIMessage(csr, caCert, signerCert, signerKey)
+	rawPKIMessage, _, err := controllers.BuildSignedPKIMessage(csr, controllers.RecipientCert(caCerts), signerCert, signerKey)
 	if err != nil {
 		return nil, err
 	}
