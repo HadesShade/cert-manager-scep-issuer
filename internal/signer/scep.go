@@ -86,7 +86,7 @@ func (s *SCEPSigner) signDirect(ctx context.Context, scepClient scepclient.Clien
 	// PKCS#10 CSR attribute, which requires the CSR's private key to embed -
 	// a key cert-manager never gives this issuer. Check() rejects
 	// Direct + challengeSecretRef before Sign is ever reached.
-	rawPKIMessage, err := buildDirectPKIMessage(csr, caCert, ephemeralCert, ephemeralKey)
+	rawPKIMessage, err := buildDirectPKIMessage(csr, controllers.RecipientCert(caCerts), ephemeralCert, ephemeralKey)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +146,7 @@ func (s *SCEPSigner) signDelegated(ctx context.Context, scepClient scepclient.Cl
 	txSum := md5.Sum(pubKeyBytes)
 	txID := scep.TransactionID(hex.EncodeToString(txSum[:]))
 
-	pollMsg, err := controllers.BuildCertPollMessage(caCert, signerCert, signerKey, txID)
+	pollMsg, err := controllers.BuildCertPollMessage(caCert, controllers.RecipientCert(caCerts), signerCert, signerKey, txID)
 	if err == nil {
 		pollRespBytes, err := scepClient.PKIOperation(ctx, pollMsg)
 		if err == nil {
@@ -165,7 +165,7 @@ func (s *SCEPSigner) signDelegated(ctx context.Context, scepClient scepclient.Cl
 		}
 	}
 
-	rawPKIMessage, _, err := controllers.BuildSignedPKIMessage(csr, caCert, signerCert, signerKey)
+	rawPKIMessage, _, err := controllers.BuildSignedPKIMessage(csr, controllers.RecipientCert(caCerts), signerCert, signerKey)
 	if err != nil {
 		return nil, err
 	}

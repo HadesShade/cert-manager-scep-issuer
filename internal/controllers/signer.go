@@ -895,7 +895,11 @@ func GetSCEPClient(ctx context.Context, issuerSpec *api.IssuerSpec) (scepclient.
 		}
 		caCerts = []*x509.Certificate{singleCert}
 	}
-	return c, caCerts, caCerts[0], nil
+
+	if len(caCerts) == 0 {
+		return nil, nil, nil, errors.New("SCEP server returned no CA certificates")
+	}
+	return c, caCerts, IssuingCA(caCerts), nil
 }
 
 // Signature updated to accept *api.DelegatedSignerConfiguration and map Subject/DNS fields
@@ -953,7 +957,7 @@ func (o *Issuer) StartNewRABootstrap(ctx context.Context, issuerObject issuerapi
 		return nil, nil, err
 	}
 
-	rawPKIMessage, transactionID, err := BuildSignedPKIMessage(raCSR.Raw, caCert, bootstrapCert, raKey)
+	rawPKIMessage, transactionID, err := BuildSignedPKIMessage(raCSR.Raw, RecipientCert(caCerts), bootstrapCert, raKey)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1041,7 +1045,7 @@ func BuildSignedPKIMessage(csrRaw []byte, caCert, signerCert *x509.Certificate, 
 }
 
 func (o *Issuer) PollPendingRAEnrollment(ctx context.Context, scepClient scepclient.Client, caCerts []*x509.Certificate, caCert, bootstrapCert *x509.Certificate, raKey *rsa.PrivateKey, txID scep.TransactionID, pendingName types.NamespacedName) (*x509.Certificate, *rsa.PrivateKey, error) {
-	rawPoll, err := BuildCertPollMessage(caCert, bootstrapCert, raKey, txID)
+	rawPoll, err := BuildCertPollMessage(caCert, RecipientCert(caCerts), bootstrapCert, raKey, txID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1071,7 +1075,7 @@ func (o *Issuer) PollPendingRAEnrollment(ctx context.Context, scepClient scepcli
 	return respMsg.Certificate, raKey, nil
 }
 
-func BuildCertPollMessage(caCert, signerCert *x509.Certificate, signerKey *rsa.PrivateKey, txID scep.TransactionID) ([]byte, error) {
+func BuildCertPollMessage(caCert, recipient, signerCert *x509.Certificate, signerKey *rsa.PrivateKey, txID scep.TransactionID) ([]byte, error) {
 	type issuerAndSubject struct {
 		Issuer  asn1.RawValue
 		Subject asn1.RawValue
@@ -1084,7 +1088,7 @@ func BuildCertPollMessage(caCert, signerCert *x509.Certificate, signerKey *rsa.P
 	if err != nil {
 		return nil, err
 	}
-	envelopedData, err := pkcs7.Encrypt(iasDER, []*x509.Certificate{caCert})
+	envelopedData, err := pkcs7.Encrypt(iasDER, []*x509.Certificate{recipient})
 	if err != nil {
 		return nil, err
 	}
