@@ -51,12 +51,12 @@ func (s *SCEPSigner) Sign(ctx context.Context, csr []byte) ([]byte, error) {
 	}
 
 	if s.IssuerSpec.EnrollmentMode == api.Direct {
-		return s.signDirect(ctx, scepClient, caCerts, caCert, csr)
+		return s.signDirect(ctx, scepClient, caCerts, csr)
 	}
 	return s.signDelegated(ctx, scepClient, caCerts, caCert, csr)
 }
 
-func (s *SCEPSigner) signDirect(ctx context.Context, scepClient scepclient.Client, caCerts []*x509.Certificate, caCert *x509.Certificate, csr []byte) ([]byte, error) {
+func (s *SCEPSigner) signDirect(ctx context.Context, scepClient scepclient.Client, caCerts []*x509.Certificate, csr []byte) ([]byte, error) {
 	parsedCSR, err := x509.ParseCertificateRequest(csr)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse CSR: %w", err)
