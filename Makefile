@@ -1,5 +1,5 @@
 # Image URL to use all building/pushing image targets
-IMG ?= ghcr.io/hadesshade/scep-issuer:v0.1.1
+IMG ?= ghcr.io/hadesshade/scep-issuer:v0.1.2
 
 # Get the currently used golang install path (in GOPATH/bin, unless GOBIN is set)
 ifeq (,$(shell go env GOBIN))
@@ -15,7 +15,7 @@ endif
 CONTAINER_TOOL ?= podman
 
 # Package version
-VERSION ?= v0.1.1
+VERSION ?= v0.1.2
 
 # Setting SHELL to bash allows bash commands to be executed by recipes.
 # Options are set to exit when a recipe line exits non-zero or a piped command fails.
